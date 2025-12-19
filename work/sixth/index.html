@@ -16,6 +16,105 @@
   <script src="../../common/js/jquery.js"></script>
   <script>
     // 回答はここに書いてね
+    // 「捕まえる」失敗時の画面表示
+    let failHtml =
+    `
+      <p class="text">逃げられてしまった...</p>
+      <button class="btn mt" data-js="reset">戻る</button>
+    `
+
+    // 「ポケモンを探す」後の画面表示
+    let encountHtml =
+    `
+      <p class="name"></p>
+      <div>
+        <img class="img" src="" alt="">
+      </div>
+      <div>
+        <button class="btn" id="catch">捕まえる</button>
+        <button class="btn" data-js="reset">逃げる</button>
+      </div>
+    `
+
+    // 「捕まえる」成功時の画面表示
+    let doneHtml =
+    `
+      <p class="name">ゲットしました</p>
+      <div>
+        <img class="img" src="" alt="">
+      </div>
+      <button class="btn" data-js="reset">戻る</button>
+    `
+    // ポケモンをランダムに取得して表示する関数
+    function pokemon_search() {
+      let pokemonId = Math.floor(Math.random() * 151) + 1;
+      let apiUrl = `https://pokeapi.co/api/v2/pokemon/${pokemonId}/`;
+      $.ajax({
+        url: apiUrl,
+        method: 'GET',
+        dataType: 'json',
+      }).done(
+        function(data) {
+          $('#wrapper').html(encountHtml);
+          pokemon_get_jpName(data.species.url, $('.name'));
+          $('.img').attr('src', data.sprites.front_default);
+        }
+      ).fail(
+        function() {
+          alert('ポケモンの取得に失敗しました。');
+        }
+      );
+    }
+
+    // ポケモンの日本語名を取得して表示する関数
+    function pokemon_get_jpName(apiUrl, nameTag) {
+      $.ajax({
+        url: apiUrl,
+        method: 'GET',
+        dataType: 'json',
+      }).done(function(data) {
+        let names = data.names;
+        for (let i = 0; i < names.length; i++) {
+          if (names[i].language.name === 'ja-Hrkt') {
+            nameTag.text(names[i].name);
+            break;
+          }
+        }
+      }).fail(function() {
+        alert('ポケモンの名前取得に失敗しました。');
+      });
+    }
+
+    $('.search-btn').on('click', pokemon_search);
+
+    // 捕まえるボタンが押されたとき
+    $(document).on('click', '#catch', function() {
+      let isCaught = Math.random() < 0.5;
+      if (isCaught) {
+        // 捕まえた場合の画面表示
+        apiUrl = `https://pokeapi.co/api/v2/item/4/`;
+        $.ajax({
+          url: apiUrl,
+          method: 'GET',
+          dataType: 'json',
+        }).done(function(data) {
+          $('#wrapper').html(doneHtml);
+          $('.img').attr('src', data.sprites.default);
+        }).fail(function() {
+          alert('モンスターボールの取得に失敗しました。');
+        });
+      } else {
+        // 逃げられた場合の画面表示
+        $('#wrapper').html(failHtml);
+      }
+    });
+
+    // 戻るボタンが押されたとき
+    $(document).on('click', 'button[data-js="reset"]', function() {
+      // 初期画面に戻る
+      $('#wrapper').html('<button type="button" class="btn search-btn" id="pokemon_search">ポケモンを探す</button>');
+      $('.search-btn').on('click', pokemon_search);
+    });
   </script>
 </body>
 </html>
